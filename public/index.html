@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>v2rayN · 网络拓扑</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      ;(function () {
+        try {
+          var query = new URLSearchParams(location.search).get('theme')
+          var saved = localStorage.getItem('v2rayn-topology-theme')
+          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+          document.documentElement.dataset.theme =
+            query === 'light' || query === 'dark' ? query : saved || (prefersDark ? 'dark' : 'light')
+        } catch (e) {}
+      })()
+    </script>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="title-wrap">
+          <div class="brand-mark" aria-hidden="true"><span class="brand-v">V</span><span class="brand-two">2</span></div>
+          <span class="brand-name">v2rayN</span>
+          <span class="title-sep" aria-hidden="true">/</span>
+          <h1 class="page-title">网络拓扑</h1>
+        </div>
+        <div class="topbar-actions">
+          <button id="proxy-toggle" class="proxy-pill is-hidden" type="button" title="接管或恢复系统代理" aria-pressed="false">
+            <span class="proxy-dot" aria-hidden="true"></span><span id="proxy-toggle-label">接管系统代理</span>
+          </button>
+          <div class="mode-switch" role="group" aria-label="数据来源">
+            <button class="mode-btn" data-mode="live" type="button" title="显示采集代理捕获的实时连接">
+              <span class="mode-dot" aria-hidden="true"></span>实时
+            </button>
+            <button class="mode-btn" data-mode="demo" type="button" title="显示演示数据，不会影响真实代理">
+              <span class="mode-dot" aria-hidden="true"></span>演示
+            </button>
+          </div>
+          <button id="theme-toggle" class="icon-button" type="button" title="切换浅色 / 深色主题" aria-label="切换浅色或深色主题">
+            <span class="icon icon-moon" aria-hidden="true"></span>
+          </button>
+          <button id="stop-service-btn" class="stop-btn" type="button" title="停止服务并恢复系统代理" aria-label="停止服务并恢复系统代理">
+            <span class="icon icon-power" aria-hidden="true"></span><span id="stop-service-label" class="stop-btn-label"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="page">
+      <section class="card topology-card" aria-labelledby="topology-title">
+        <div class="card-head">
+          <div class="card-title-group">
+            <div class="card-icon success">
+              <span class="icon icon-network" aria-hidden="true"></span>
+            </div>
+            <h2 id="topology-title">网络拓扑</h2>
+          </div>
+          <div class="card-head-right">
+            <div id="topology-stats" class="stats" aria-live="off"></div>
+            <button id="pause-btn" class="pause-btn" type="button" title="暂停" aria-label="暂停刷新">
+              <span id="pause-icon" class="icon icon-pause" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="legend" aria-label="图例">
+          <span class="legend-item">
+            <span class="icon icon-network success-text" aria-hidden="true"></span>路由方案
+          </span>
+          <span class="legend-item">
+            <span class="icon icon-server danger-text" aria-hidden="true"></span>出口节点
+          </span>
+          <span class="legend-item">
+            <span class="icon icon-funnel secondary-text" aria-hidden="true"></span>命中规则
+          </span>
+          <span class="legend-item">
+            <span class="icon icon-globe primary-text" aria-hidden="true"></span>访问域名
+          </span>
+        </div>
+
+        <div id="empty-state" class="empty-state" hidden>
+          <span class="icon icon-network empty-icon" aria-hidden="true"></span>
+          <span id="empty-text" class="empty-text">等待连接数据...</span>
+          <span id="empty-sub" class="empty-sub"></span>
+        </div>
+
+        <div id="chart-scroll" class="chart-scroll" hidden>
+          <svg id="topology-svg" role="img" aria-label="v2rayN 网络拓扑图"></svg>
+        </div>
+
+        <div class="card-foot">
+          <div class="foot-left">
+            <span id="source-badge" class="source-badge is-demo"><span class="source-dot"></span><span id="source-label">演示数据</span></span>
+            <span id="capture-info" class="foot-text"></span>
+          </div>
+          <div class="foot-right foot-text">拖动平移 · 点击节点展开 / 折叠</div>
+        </div>
+      </section>
+
+      <section class="meta-grid" aria-label="v2rayN 运行状态">
+        <article class="meta-card">
+          <div class="meta-label">
+            <span class="icon icon-server meta-icon danger-text" aria-hidden="true"></span>当前节点
+          </div>
+          <div id="meta-node" class="meta-value">—</div>
+          <div id="meta-node-sub" class="meta-sub">读取 v2rayN 配置中…</div>
+        </article>
+        <article class="meta-card">
+          <div class="meta-label">
+            <span class="icon icon-funnel meta-icon secondary-text" aria-hidden="true"></span>路由方案
+          </div>
+          <div id="meta-route" class="meta-value">—</div>
+          <div id="meta-route-sub" class="meta-sub">—</div>
+        </article>
+        <article class="meta-card">
+          <div class="meta-label">
+            <span class="icon icon-network meta-icon success-text" aria-hidden="true"></span>内核与入站
+          </div>
+          <div id="meta-core" class="meta-value">—</div>
+          <div id="meta-core-sub" class="meta-sub">—</div>
+        </article>
+        <article class="meta-card">
+          <div class="meta-label">
+            <span class="icon icon-desktop meta-icon primary-text" aria-hidden="true"></span>采集代理
+          </div>
+          <button id="copy-tap" class="copy-btn" type="button" title="复制采集代理地址" aria-label="复制采集代理地址">
+            <span id="copy-icon" class="icon icon-copy" aria-hidden="true"></span>
+          </button>
+          <div id="meta-tap" class="meta-value mono">—</div>
+          <div id="meta-tap-sub" class="meta-sub">—</div>
+        </article>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="stopped-overlay" class="stopped-overlay" hidden>
+      <div class="stopped-card" role="alertdialog" aria-modal="true" aria-labelledby="stopped-title">
+        <div class="stopped-icon"><span class="icon icon-power" aria-hidden="true"></span></div>
+        <h2 id="stopped-title">服务已停止</h2>
+        <p id="stopped-message">系统代理已恢复为原设置，采集端口与页面端口已释放。</p>
+        <div class="stopped-hint">
+          重新开启：双击项目目录的 <strong>start.cmd</strong>，或运行 <code>npm start</code> / <code>npm run open</code>。
+        </div>
+      </div>
+    </div>
+
+    <script src="/vendor/d3.min.js"></script>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "v2rayn-topology",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Clash Party 风格的 v2rayN 网络拓扑页面（D3 树 + 本地零依赖采集代理 + Xray 规则匹配）",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.mjs",
+    "start:background": "node --disable-warning=ExperimentalWarning scripts/control.mjs start",
+    "open": "node --disable-warning=ExperimentalWarning scripts/control.mjs start --open",
+    "stop": "node --disable-warning=ExperimentalWarning scripts/control.mjs stop",
+    "status": "node --disable-warning=ExperimentalWarning scripts/control.mjs status",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.mjs",
+    "selftest": "node --disable-warning=ExperimentalWarning scripts/selftest.mjs",
+    "selftest:udp": "node --disable-warning=ExperimentalWarning scripts/udp-selftest.mjs",
+    "ui-check": "node --disable-warning=ExperimentalWarning scripts/ui-check.mjs",
+    "live-preview": "node --disable-warning=ExperimentalWarning scripts/live-preview.mjs"
+  }
+}

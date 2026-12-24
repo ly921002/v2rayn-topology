@@ -1,0 +1,40 @@
+{
+  "ok": true,
+  "checkedAt": "2026-12-24T09:15:45.311Z",
+  "initialNodeCount": 24,
+  "ruleCollapsedNodeCount": 23,
+  "ruleRestoredNodeCount": 24,
+  "collapsedGroupNodeCount": 1,
+  "restoredNodeCount": 24,
+  "pausedStable": true,
+  "resumedChanged": true,
+  "lightThemeOk": true,
+  "initialProxyPill": {
+    "expectedActive": true,
+    "hidden": false,
+    "active": true,
+    "label": "系统代理已接管"
+  },
+  "stopUiCheck": {
+    "armedBeforeConfirm": true,
+    "overlayVisible": true,
+    "message": "正在停止服务并恢复系统代理，释放页面与采集端口…",
+    "healthDown": true,
+    "proxyRestored": true
+  },
+  "consoleErrors": [],
+  "liveView": {
+    "emptyVisible": false,
+    "liveConnectionsVisible": true,
+    "nodeCount": 17,
+    "emptyText": "等待连接数据...",
+    "emptySub": "系统代理已接管到 127.0.0.1:10809，打开或刷新任意网页就会产生实时连接；如果已有应用单独设置了代理，也请指向 127.0.0.1:10809。",
+    "tap": "127.0.0.1:10809",
+    "stats": "10 域名·4 规则·1 路由方案·2 出口·71.52 KB",
+    "sourceLabel": "实时监控中"
+  },
+  "screenshots": [
+    "D:\\Administrator\\Documents\\deepseek-harness\\default-workspace\\v2rayn-topology\\docs\\preview-dark.png",
+    "D:\\Administrator\\Documents\\deepseek-harness\\default-workspace\\v2rayn-topology\\docs\\preview-light.png"
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "ok": true,
+  "checkedAt": "2026-12-24T09:15:29.685Z",
+  "systemProxy": {
+    "active": true,
+    "original": "127.0.0.1:10808",
+    "current": "127.0.0.1:10809",
+    "pillLabel": "系统代理已接管"
+  },
+  "browserViaSystemProxy": true,
+  "connection": {
+    "id": "tap-19",
+    "host": "speed.cloudflare.com",
+    "destinationPort": 443,
+    "rule": "cloudflare域名",
+    "rulePayload": "geosite:cloudflare",
+    "chains": [
+      "直连",
+      "V4-绕过大陆(Whitelist)"
+    ]
+  },
+  "page": {
+    "stats": "12 域名·4 规则·1 路由方案·2 出口·64.42 KB",
+    "sourceLabel": "实时监控中",
+    "proxyPillLabel": "系统代理已接管",
+    "nodeCount": 19,
+    "titles": [
+      "V4-绕过大陆(Whitelist)",
+      "直连",
+      "🇺🇸 US-vl-cdn-oracle",
+      "microsoft: geosite:microsoft",
+      "cloudflare域名: geosite:cloudflare",
+      "默认路由: 未命中任何规则，使用第一个出站",
+      "Google: geosite:google",
+      "www.bing.com",
+      "github.com",
+      "speed.cloudflare.com",
+      "config.immersivetranslate.com",
+      "accounts.google.com",
+      "beacons5.gvt3.com",
+      "clients2.google.com",
+      "clientservices.googleapis.com",
+      "www.gstatic.com",
+      "redirector.gvt1.com",
+      "update.googleapis.com",
+      "www.google.com"
+    ]
+  },
+  "tapStats": {
+    "before": {
+      "accepted": 18,
+      "active": 12,
+      "socks": 0,
+      "http": 18,
+      "errors": 0
+    },
+    "after": {
+      "accepted": 26,
+      "active": 20,
+      "socks": 0,
+      "http": 26,
+      "errors": 0
+    }
+  },
+  "consoleErrors": [],
+  "screenshot": "D:\\Administrator\\Documents\\deepseek-harness\\default-workspace\\v2rayn-topology\\docs\\preview-live.png"
+}
