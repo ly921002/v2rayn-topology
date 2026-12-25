@@ -11,5 +11,7 @@
 
 - **D3.js v7.9.0**（`https://d3js.org`，ISC License）——以 `public/vendor/d3.min.js` 本地文件形式引入。
 - **Ionicons v5**（MIT License）——通过 CSS mask 引入的拓扑网络、服务器、漏斗、访问域名（globe）、桌面、暂停、播放、复制、电源、主题等图标，来自 `public/icons/*.svg`。
+- **Electron 43.10.1**（MIT License）——`desktop-widget` 分支的桌面小窗运行时；作为开发依赖安装，Windows 便携版 exe 内嵌 Electron 运行时。
+- **electron-builder 26.15.7**（MIT License）——构建 Windows 便携版 exe 的打包工具（仅开发依赖）。
 
 v2rayN、Xray、Clash Party 的商标与著作权归各自权利人所有。本工具不修改 v2rayN 安装目录，也不包含任何订阅或节点凭据。

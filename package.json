@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "main": "electron/main.mjs",
+  "author": "ly921002",
   "description": "Clash Party 风格的 v2rayN 网络拓扑页面（D3 树 + 本地零依赖采集代理 + Xray 规则匹配）",
   "engines": {
     "node": ">=22.5.0"
@@ -13,10 +15,46 @@
     "open": "node --disable-warning=ExperimentalWarning scripts/control.mjs start --open",
     "stop": "node --disable-warning=ExperimentalWarning scripts/control.mjs stop",
     "status": "node --disable-warning=ExperimentalWarning scripts/control.mjs status",
+    "desktop": "node scripts/launch-desktop.mjs",
+    "desktop:smoke": "node --disable-warning=ExperimentalWarning scripts/desktop-smoke.mjs",
+    "desktop:dist": "electron-builder --win portable --x64",
     "test": "node --disable-warning=ExperimentalWarning --test test/*.test.mjs",
     "selftest": "node --disable-warning=ExperimentalWarning scripts/selftest.mjs",
     "selftest:udp": "node --disable-warning=ExperimentalWarning scripts/udp-selftest.mjs",
     "ui-check": "node --disable-warning=ExperimentalWarning scripts/ui-check.mjs",
     "live-preview": "node --disable-warning=ExperimentalWarning scripts/live-preview.mjs"
+  },
+  "devDependencies": {
+    "electron": "43.10.1",
+    "electron-builder": "^26.15.7"
+  },
+  "build": {
+    "appId": "com.ly921002.v2rayn-topology",
+    "productName": "v2rayN网络拓扑",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "electronDist": "node_modules/electron/dist",
+    "files": [
+      "electron/**/*",
+      "server/**/*",
+      "public/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "v2rayN-Topology-${version}-portable.${ext}"
+    }
   }
 }

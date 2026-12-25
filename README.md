@@ -1,5 +1,83 @@
 # v2rayN 网络拓扑
 
+> **当前分支：`desktop-widget`（桌面小窗版）**  
+> `main` 分支为原网页版；本分支新增 **Electron 无边框悬浮小窗**，可以直接置顶、拖动、调节透明度，不再依赖浏览器标签页展示。原有网页页面仍保留用于兼容与预览。
+
+## 桌面小窗版（desktop-widget）
+
+![Electron 无边框悬浮小窗](docs/preview-desktop.png)
+
+### 特性
+
+- **无边框透明窗口**：`frame: false` + `transparent: true`，圆角面板悬浮在桌面上，默认 `760 × 600`，可自由缩放（最小 `420 × 320`）。
+- **窗口置顶**：默认置顶（`alwaysOnTop: true`）；点击标题栏图钉按钮可取消/恢复置顶，状态实时保存。
+- **可调透明度**：标题栏滑块支持 **25%–100%**（步进 5%），通过 Electron 原生 `BrowserWindow.setOpacity()` 立即生效并持久化。
+- **无网页外框**：小窗只保留紧凑标题栏、图例、拓扑图和底部节点/方案信息；隐藏网页版的导航栏、统计卡片、页脚等大块区域。
+- **紧凑拓扑布局**：沿用四层结构「路由方案 → 出口节点 → 命中规则 → 访问域名」，对长规则名/节点名做紧凑截断，节点与间距缩小，适合小尺寸窗口直接查看；仍可拖拽平移、滚轮滚动、点击节点折叠/展开。
+- **自带后端**：桌面窗口内直接启动本地采集服务（无需另开 `npm start`）；若 `4173` 已有正在运行的 v2rayN 拓扑服务则自动复用。关闭窗口时若后端由桌面窗口启动，会自动停止并恢复系统代理。
+- **窗口行为**：自定义标题栏拖拽移动；最小化、关闭按钮；关闭窗口即退出应用（置顶、透明度、窗口位置和尺寸保存在 Electron 用户配置目录的 `widget-config.json`）。
+
+### 运行桌面小窗
+
+```powershell
+cd v2rayn-topology
+npm install
+npm run desktop
+```
+
+`npm run desktop` 会启动 Electron 桌面窗口：
+
+1. 若本机 `127.0.0.1:4173` 已有拓扑服务，直接加载它的 `/widget.html`，不重复启动后端；
+2. 否则在本进程内启动采集服务（默认 `4173` / `10809`，自动接管系统代理，关闭窗口自动恢复）；
+3. 显示无边框、默认置顶、透明度 100% 的桌面小窗，默认实时模式；点击标题栏的「实时 / 演示」可切换演示数据。
+
+可选参数（传给 `npm run desktop --`）：
+
+| 参数 | 说明 |
+| --- | --- |
+| `--port <n>` / `--tap-port <n>` | 指定内置后端页面端口 / 采集端口（默认 `4173` / `10809`） |
+| `--standalone` | 即使 `4173` 已有服务也强制启动独立内置后端 |
+| `--mode demo` | 启动时显示演示数据；默认实时 |
+| `--no-proxy-takeover` | 内置后端不自动接管系统代理（适合调试或并行运行多个实例） |
+| `--v2rayn-dir <path>` | 指定 v2rayN 安装目录 |
+
+示例：
+
+```powershell
+npm run desktop -- --mode demo
+npm run desktop -- --standalone --port 4183 --tap-port 10819
+```
+
+### 构建 Windows 便携版
+
+```powershell
+npm run desktop:dist
+```
+
+产物为 `dist/v2rayN-Topology-1.0.0-portable.exe`（Windows x64 便携版，单文件，双击即可运行；构建产物不提交到 Git）。本分支已在本地实际构建并通过便携版启动冒烟测试。
+
+### 桌面版验证
+
+```powershell
+# 单元测试（含紧凑标签处理测试）
+npm test
+
+# 真正拉起 Electron 无边框窗口：检查预加载桥接、紧凑拓扑、置顶/取消置顶、65% 透明度、恢复状态与退出清理
+npm run desktop:smoke
+```
+
+`desktop:smoke` 的关键校验：
+
+- 窗口 `alwaysOnTop=true`、`actualOpacity=1`、`frameless=true`、`transparent=true`
+- 通过真实 preload IPC 点击取消置顶后 `BrowserWindow.isAlwaysOnTop() === false`
+- 调整透明度到 `65%` 后 `win.getOpacity() ≈ 0.65`，滑块标签显示 `65%`
+- 恢复置顶/100% 后窗口状态恢复；关闭后独立后端端口释放
+- 紧凑拓扑初始 24 个节点（10 个访问域名）正常渲染，见 `docs/desktop-check.json`
+
+---
+
+## 网页版（main 分支功能，本分支同样保留）
+
 一个 **Clash Party 风格的 v2rayN 网络拓扑页面**：用 D3 树把当前流量画成
 
 > 路由方案（绿） → 出口节点（红） → 命中规则（紫） → 访问域名（蓝）
@@ -35,7 +113,7 @@
 
 ## 快速开始
 
-环境要求：**Node.js ≥ 22.5**（需要内置的 `node:sqlite` 读取 v2rayN 数据库；Windows 上已在 Node 24.13 验证）。无需 `npm install`，项目没有第三方运行时依赖。
+环境要求：**Node.js ≥ 22.5**（需要内置的 `node:sqlite` 读取 v2rayN 数据库；Windows 上已在 Node 24.13 验证）。网页版后端和 CLI 启停控制本身没有第三方运行时依赖，可直接运行；桌面小窗需先按上文执行 `npm install` 安装 Electron / electron-builder 开发依赖。
 
 推荐直接使用成对的一键启停（后台运行，不需要一直开着终端窗口）：
 
@@ -229,6 +307,9 @@ API 端点（仅本机）：
 
 ```text
 v2rayn-topology/
+├─ electron/
+│  ├─ main.mjs         Electron 主进程：无边框透明置顶窗口、透明度、IPC、配置持久化、内置后端生命周期
+│  └─ preload.cjs      contextBridge 安全桥接（置顶/透明度/最小化/关闭/状态事件）
 ├─ server/
 │  ├─ index.mjs        HTTP 静态服务、API、SSE、配置热重载、CLI
 │  ├─ proxy.mjs        采集代理：HTTP 代理/CONNECT、SOCKS5 TCP 与 UDP ASSOCIATE、SNI/Host 嗅探
@@ -239,21 +320,28 @@ v2rayn-topology/
 │  └─ store.mjs        活动连接表与 Clash 风格快照
 ├─ public/
 │  ├─ index.html       页面骨架
+│  ├─ widget.html      桌面小窗专用紧凑页面
+│  ├─ widget.css       透明圆角面板、自定义可拖拽标题栏、透明度滑块、紧凑样式
+│  ├─ widget.js        小窗数据源（SSE）、紧凑拓扑、暂停/模式切换、桌面控件桥接
+│  ├─ widget-core.js   紧凑标签截断与连接预处理（纯函数，带单元测试）
 │  ├─ styles.css       HeroUI 配色复刻的拓扑卡片与状态卡片、深浅主题、响应式
 │  ├─ app.js           数据源、模式、暂停、主题、元数据卡片、系统代理按钮、SSE 接线
-│  ├─ topology.js      D3 渲染器（改编自 Clash Party NetworkTopologyCard）与拖拽平移
+│  ├─ topology.js      D3 渲染器（改编自 Clash Party NetworkTopologyCard，支持紧凑模式）与拖拽平移
 │  ├─ topology-core.js 树构建、统计、折叠集合、calcTraffic
 │  ├─ demo.js          确定性演示流量
 │  ├─ vendor/d3.min.js D3 v7.9.0（本地引入）
-│  └─ icons/           Iconify 拉取的 Ionicons / MDI 图标（CSS mask 着色）
+│  └─ icons/           Iconify 拉取的 Ionicons 图标（CSS mask 着色）
 ├─ scripts/
 │  ├─ control.mjs     后台启停控制：start / stop / status、PID/日志/运行信息、异常残留恢复
+│  ├─ launch-desktop.mjs 启动 Electron 桌面小窗（清理 ELECTRON_RUN_AS_NODE 环境）
+│  ├─ desktop-smoke.mjs  Electron 桌面小窗冒烟测试（真实窗口置顶/透明度/紧凑拓扑）
 │  ├─ selftest.mjs     读取本机 v2rayN + geodata 的规则/选路自检
 │  ├─ udp-selftest.mjs 通过采集代理的 UDP 端到端自检（需服务与 v2rayN 运行中）
 │  ├─ ui-check.mjs     无头 Chrome CDP 交互测试 + 演示/浅色预览截图
 │  └─ live-preview.mjs 真实浏览器经系统代理的实时采集验证 + 实时预览截图
 ├─ test/               node:test 单元测试
-├─ docs/               预览图与 ui-check.json
+├─ build/icon.ico      应用图标（便携版 exe 使用）
+├─ docs/               预览图、ui-check.json、desktop-check.json
 ├─ start.cmd           一键开启（后台运行 + 打开浏览器）
 ├─ stop.cmd            一键停止并恢复系统代理
 ├─ LICENSE             GPL-3.0（因改编自 GPL-3.0 的 Clash Party 前端逻辑）
@@ -263,8 +351,14 @@ v2rayn-topology/
 ## 验证
 
 ```powershell
-# 24 个单元测试：树构建/折叠/统计/流量格式、路由引擎、代理解析与 TLS SNI 嗅探、UDP 报文、系统代理改写
+# 26 个单元测试：树构建/折叠/统计/流量格式、路由引擎、代理解析与 TLS SNI 嗅探、UDP 报文、系统代理改写、桌面紧凑标签
 npm test
+
+# Electron 桌面小窗：置顶、透明度、无边框、紧凑拓扑、退出释放后端
+npm run desktop:smoke
+
+# 打包 Windows x64 便携版 exe（输出到 dist/）
+npm run desktop:dist
 
 # 真实读取本机 v2rayN 配置与 geosite/geoip，打印并断言典型选路
 npm run selftest
@@ -289,7 +383,9 @@ $env:TOPOLOGY_UI_TEST_STOP='1'; npm run ui-check
 
 本次交付时在 v2rayN 7.25.6 / Xray 26.12.22 当前白名单配置上验证结果：
 
-- `npm test`：24/24 通过。
+- `npm test`：26/26 通过。
+- 桌面小窗冒烟测试（`npm run desktop:smoke`）：Electron 真实窗口 760×600、无边框透明、默认置顶；preload 桥接可用；紧凑拓扑渲染 24 个节点（10 个访问域名）；取消置顶后 `isAlwaysOnTop=false`，透明度调到 65% 后原生 `getOpacity()=0.65`，恢复后回到置顶与 100%；关闭窗口后内置后端端口释放（见 `docs/desktop-check.json` 与 `docs/preview-desktop.png`）。
+- Windows 便携版：`npm run desktop:dist` 成功生成 `dist/v2rayN-Topology-1.0.0-portable.exe`；直接启动便携版 exe 进行同一冒烟测试，无边框/透明/置顶/65% 透明度与 24 节点紧凑拓扑均通过。
 - `npm run selftest`：`www.google.com → Google(proxy)`、`www.baidu.com → 绕过中国域名(direct)`、`doubleclick.net → 广告与遥测(block)`、`110.242.68.66 → 绕过中国IP(direct)`、`1.1.1.1 → cloudflareIP(proxy)` 等均符合预期。
 - `npm run selftest:udp`：经真实 v2rayN 转发到本地 UDP 回显成功，快照中出现 UDP 连接（`绕过局域网IP / 直连`，上下行字节匹配），关闭控制连接后连接从快照移除。
 - 通过 `10809` 实际发起 HTTP CONNECT、明文 HTTP 代理和 SOCKS5 请求，`/api/snapshot` 实时出现连接并正确标注 `cloudflare域名`、`Google`、`绕过中国域名` 与对应出口；页面实时模式正常显示。

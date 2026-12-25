@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>v2rayN 网络拓扑</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/widget.css" />
+  </head>
+  <body class="widget-page">
+    <div class="widget-shell" id="widget-shell">
+      <section class="widget-card" aria-label="v2rayN 网络拓扑桌面小组件">
+        <header class="widget-bar" id="widget-drag">
+          <div class="widget-bar-left">
+            <div class="brand-mark widget-brand" aria-hidden="true"><span class="brand-v">V</span><span class="brand-two">2</span></div>
+            <span class="widget-title">v2rayN 网络拓扑</span>
+            <span id="widget-status-dot" class="widget-status-dot" aria-hidden="true"></span>
+            <button id="widget-mode" class="widget-chip" type="button" title="切换实时 / 演示数据" aria-label="切换实时或演示数据">实时</button>
+          </div>
+          <div class="widget-bar-right" id="widget-controls">
+            <button id="widget-pin" class="widget-icon-btn" type="button" title="取消置顶" aria-label="切换窗口置顶" aria-pressed="true">
+              <span class="icon icon-pin" aria-hidden="true"></span>
+            </button>
+            <label class="widget-opacity" title="调整窗口透明度（25%–100%）">
+              <span class="icon icon-contrast" aria-hidden="true"></span>
+              <input id="widget-opacity" type="range" min="25" max="100" step="5" value="100" aria-label="窗口透明度" />
+              <span id="widget-opacity-label" class="widget-opacity-label">100%</span>
+            </label>
+            <button id="widget-minimize" class="widget-icon-btn" type="button" title="最小化" aria-label="最小化窗口">
+              <span class="widget-glyph" aria-hidden="true">−</span>
+            </button>
+            <button id="widget-close" class="widget-icon-btn is-close" type="button" title="关闭桌面窗口" aria-label="关闭桌面窗口">
+              <span class="widget-glyph" aria-hidden="true">×</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="widget-content">
+          <div class="widget-card-head">
+            <div class="widget-card-title">
+              <div class="widget-card-icon"><span class="icon icon-network" aria-hidden="true"></span></div>
+              <h1>网络拓扑</h1>
+            </div>
+            <div class="widget-card-right">
+              <span id="widget-stats" class="widget-stats"></span>
+              <button id="widget-pause" class="pause-btn widget-pause" type="button" title="暂停刷新" aria-label="暂停刷新">
+                <span id="widget-pause-icon" class="icon icon-pause" aria-hidden="true"></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="widget-legend" aria-label="图例">
+            <span><span class="icon icon-network success-text" aria-hidden="true"></span>路由方案</span>
+            <span><span class="icon icon-server danger-text" aria-hidden="true"></span>出口节点</span>
+            <span><span class="icon icon-funnel secondary-text" aria-hidden="true"></span>命中规则</span>
+            <span><span class="icon icon-globe primary-text" aria-hidden="true"></span>访问域名</span>
+          </div>
+
+          <div id="widget-empty" class="widget-empty" hidden>
+            <span class="icon icon-network widget-empty-icon" aria-hidden="true"></span>
+            <span id="widget-empty-title" class="widget-empty-title">等待连接数据...</span>
+            <span id="widget-empty-sub" class="widget-empty-sub"></span>
+          </div>
+
+          <div id="widget-chart" class="widget-chart" hidden>
+            <svg id="widget-svg" role="img" aria-label="v2rayN 网络拓扑图"></svg>
+          </div>
+
+          <footer class="widget-foot">
+            <span class="widget-foot-item"><span class="widget-foot-label">节点</span><span id="widget-node" class="widget-foot-value">—</span></span>
+            <span class="widget-foot-item"><span class="widget-foot-label">方案</span><span id="widget-route" class="widget-foot-value">—</span></span>
+          </footer>
+        </div>
+      </section>
+    </div>
+    <div id="widget-toast" class="widget-toast" role="status" aria-live="polite"></div>
+    <script src="/vendor/d3.min.js"></script>
+    <script type="module" src="/widget.js"></script>
+  </body>
+</html>

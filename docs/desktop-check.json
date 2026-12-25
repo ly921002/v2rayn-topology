@@ -1,0 +1,74 @@
+{
+  "ok": true,
+  "bounds": {
+    "x": 1136,
+    "y": 24,
+    "width": 760,
+    "height": 600
+  },
+  "alwaysOnTop": true,
+  "opacityPercent": 100,
+  "actualOpacity": 1,
+  "frameless": true,
+  "transparent": true,
+  "externalBackend": false,
+  "dom": {
+    "title": "v2rayN 网络拓扑",
+    "stats": "10 域名 · 10 规则 · 1 路由方案 · 3 出口 · 4.52 MB",
+    "mode": "演示",
+    "nodeCount": 24,
+    "domainTitles": [
+      "V4-绕过大陆(Whitelist)",
+      "🇺🇸 US-vl-cdn-oracle",
+      "直连",
+      "拦截",
+      "Google",
+      "telegram域名",
+      "cloudflare域名",
+      "漏网之鱼",
+      "绕过中国域名",
+      "微软",
+      "绕过中国公共DNS域名",
+      "绕过局域网域名",
+      "我的域名",
+      "广告与遥测",
+      "www.google.com",
+      "web.telegram.org",
+      "speed.cloudflare.com",
+      "github.com",
+      "www.baidu.com",
+      "www.microsoft.com",
+      "www.alidns.com",
+      "router.local",
+      "ljycn.dpdns.org",
+      "doubleclick.net"
+    ],
+    "pinnedPressed": "true",
+    "opacityValue": "100",
+    "opacityLabel": "100%",
+    "footerNode": "🇺🇸 US-vl-cdn-oracle",
+    "footerRoute": "V4-绕过大陆(Whitelist)",
+    "desktopBridge": true
+  },
+  "screenshot": "D:\\Administrator\\Documents\\deepseek-harness\\default-workspace\\v2rayn-topology\\docs\\preview-desktop.png",
+  "capturedAt": "2026-12-25T02:09:40.402Z",
+  "interactions": {
+    "before": {
+      "pin": "true",
+      "opacity": "100"
+    },
+    "afterUnpin": {
+      "pin": "false",
+      "title": "置顶窗口"
+    },
+    "afterOpacity": {
+      "value": "65",
+      "label": "65%"
+    },
+    "alwaysOnTopAfterUnpin": false,
+    "actualOpacityAfterChange": 0.65,
+    "restoredPinned": true,
+    "restoredOpacity": 1,
+    "restoredOpacityPercent": 100
+  }
+}

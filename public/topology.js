@@ -65,10 +65,11 @@ function getTextWidth(text, font = '600 11px sans-serif') {
 }
 
 export class TopologyChart {
-  constructor({ svg, container, onToggle }) {
+  constructor({ svg, container, onToggle, compact = false }) {
     this.svg = svg
     this.container = container
     this.onToggle = onToggle
+    this.compact = compact
     this.hierarchyData = null
     this.collapsedNodes = new Set()
     this.theme = 'dark'
@@ -111,11 +112,23 @@ export class TopologyChart {
 
     d3.select(svgEl).selectAll('*').remove()
 
-    const nodeHeight = 30
-    const nodePaddingX = 16
-    const nodeSpacingY = 50
-    const levelGap = 40
-    const topPadding = 25
+    const compact = this.compact
+    const nodeHeight = compact ? 25 : 30
+    const nodePaddingX = compact ? 11 : 16
+    const nodeSpacingY = compact ? 38 : 50
+    const levelGap = compact ? 24 : 40
+    const topPadding = compact ? 12 : 25
+    const leftPadding = compact ? 20 : 60
+    const rightPadding = compact ? 20 : 40
+    const bottomPadding = compact ? 18 : 40
+    const minHeight = compact ? 140 : 400
+    const childExtraWidth = compact ? 18 : 20
+    const textFont = compact ? '600 10px sans-serif' : '600 11px sans-serif'
+    const labelFontSize = compact ? '10px' : '11px'
+    const badgeFontSize = compact ? '9px' : '10px'
+    const collapseFontSize = compact ? '12px' : '14px'
+    const collapseOffsetX = compact ? 10 : 12
+    const strokeWidth = compact ? 1.6 : 2
 
     const root = d3.hierarchy(hierarchyData)
     const containerWidth = containerEl.clientWidth || 800
@@ -127,12 +140,12 @@ export class TopologyChart {
     const nodeWidths = new Map()
     for (const d of root.descendants()) {
       if (d.data.type !== 'root') {
-        const textWidth = getTextWidth(d.data.name)
+        const textWidth = getTextWidth(d.data.name, textFont)
         const hasChildren = Boolean(
           (d.data.children && d.data.children.length > 0) ||
             (d.data._children && d.data._children.length > 0)
         )
-        nodeWidths.set(d.data.id, textWidth + nodePaddingX * 2 + (hasChildren ? 20 : 0))
+        nodeWidths.set(d.data.id, textWidth + nodePaddingX * 2 + (hasChildren ? childExtraWidth : 0))
       }
     }
     const getNodeWidth = (d) => nodeWidths.get(d.data.id) ?? 80
@@ -170,7 +183,7 @@ export class TopologyChart {
     })
 
     const treeHeight = maxX - minX + nodeSpacingY
-    const actualHeight = Math.max(400, treeHeight + topPadding + 40)
+    const actualHeight = Math.max(minHeight, treeHeight + topPadding + bottomPadding)
 
     let maxY = 0
     root.each((d) => {
@@ -179,10 +192,12 @@ export class TopologyChart {
         if (rightEdge > maxY) maxY = rightEdge
       }
     })
-    const actualWidth = Math.max(containerWidth, maxY + 60 + 40)
+    const actualWidth = Math.max(containerWidth, maxY + leftPadding + rightPadding)
 
     const svg = d3.select(svgEl).attr('width', actualWidth).attr('height', actualHeight)
-    const g = svg.append('g').attr('transform', `translate(60, ${-minX + nodeSpacingY / 2 + topPadding})`)
+    const g = svg
+      .append('g')
+      .attr('transform', `translate(${leftPadding}, ${-minX + nodeSpacingY / 2 + topPadding})`)
 
     const colors = getNodeColors(this.theme)
 
@@ -261,10 +276,10 @@ export class TopologyChart {
 
     nodes
       .append('text')
-      .attr('dy', -nodeHeight / 2 - 4)
+      .attr('dy', -nodeHeight / 2 - (compact ? 3 : 4))
       .attr('text-anchor', 'middle')
       .style('fill', (d) => colors[d.data.type].fill)
-      .attr('font-size', '10px')
+      .attr('font-size', badgeFontSize)
       .attr('font-weight', '500')
       .text((d) => `${d.data.connections}`)
 
@@ -277,7 +292,7 @@ export class TopologyChart {
       .attr('rx', 6)
       .style('fill', (d) => colors[d.data.type].bg)
       .style('stroke', (d) => colors[d.data.type].fill)
-      .attr('stroke-width', 2)
+      .attr('stroke-width', strokeWidth)
 
     nodes
       .filter((d) =>
@@ -287,11 +302,11 @@ export class TopologyChart {
         )
       )
       .append('text')
-      .attr('x', (d) => getNodeWidth(d) / 2 - 12)
+      .attr('x', (d) => getNodeWidth(d) / 2 - collapseOffsetX)
       .attr('dy', '0.35em')
       .attr('text-anchor', 'middle')
       .style('fill', (d) => colors[d.data.type].fill)
-      .attr('font-size', '14px')
+      .attr('font-size', collapseFontSize)
       .attr('font-weight', '700')
       .text((d) => (d.data.collapsed ? '+' : '−'))
 
@@ -300,7 +315,7 @@ export class TopologyChart {
       .attr('dy', '0.31em')
       .attr('text-anchor', 'middle')
       .style('fill', (d) => colors[d.data.type].fill)
-      .attr('font-size', '11px')
+      .attr('font-size', labelFontSize)
       .attr('font-weight', '600')
       .text((d) => d.data.name)
 
