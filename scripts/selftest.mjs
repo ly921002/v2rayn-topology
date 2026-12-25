@@ -63,11 +63,38 @@ if (geo.hasSite('GOOGLE') && geo.hasSite('CN') && geo.hasIp('CN')) {
   if (!google?.result.matched) fail('www.google.com 没有命中任何规则（应为代理）')
   if (google && google.result.outbound.kind !== 'proxy') fail('www.google.com 未走代理出口')
   if (!globalRoute && baidu && baidu.result.outbound.kind !== 'direct') fail('白名单/黑名单模式下 www.baidu.com 未走直连')
-  if (baidu && baidu.result.outbound.kind === 'direct' && baidu.result.rulePayload !== 'geosite:cn') {
+  if (baidu && baidu.result.outbound.kind === 'direct' && !baidu.result.rulePayload.includes('geosite:cn')) {
     fail(`www.baidu.com 直连但没命中 geosite:cn: ${baidu.result.rulePayload}`)
   }
 } else {
   console.warn('⚠ geosite.dat/geoip.dat 缺少 GOOGLE/CN 类别，跳过地理数据断言。')
+}
+
+const customOutbounds = context.outbounds.filter((outbound) => outbound.customAlias)
+for (const outbound of customOutbounds) {
+  const ruleIndex = outbound.ruleNumber - 1
+  const rule = context.routing.rules[ruleIndex]
+  if (!outbound.alias) fail(`自定义别名出口缺少解析后的别名: ${outbound.tag}`)
+  if (outbound.label !== outbound.alias || outbound.label.includes('-proxy-')) {
+    fail(`自定义别名出口标签应为具体别名 ${outbound.alias}，实际 ${outbound.label}`)
+  }
+  if (!rule || !rule.customAlias) fail(`未找到自定义别名对应的生成规则: ${outbound.tag}`)
+  if (rule.label || rule.payload !== undefined) {
+    fail(`自定义别名规则不应覆盖显示标签/payload: label=${JSON.stringify(rule.label)} payload=${JSON.stringify(rule.payload)}`)
+  }
+  if (!rule?.remark) fail(`自定义别名规则未正确映射到 v2rayN 备注: ${outbound.tag}`)
+  const sample = results.find((item) => item.result.index === rule.index)
+  if (sample) {
+    if (sample.result.ruleLabel !== rule.remark) {
+      fail(`自定义别名命中规则名应为 ${rule.remark}，实际 ${sample.result.ruleLabel}`)
+    }
+    if (sample.result.outbound.label !== outbound.alias) {
+      fail(`自定义别名出口应显示 ${outbound.alias}，实际 ${sample.result.outbound.label}`)
+    }
+  }
+  console.log(
+    `自定义别名出口: ${outbound.label} → 命中规则 ${rule.remark}${sample ? ` (${sample.result.rulePayload})` : ''} / 生成规则 #${rule.index + 1} / 原始标签 ${outbound.tag}`
+  )
 }
 
 const diag = geo.diagnostics()

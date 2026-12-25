@@ -19,7 +19,7 @@
     "nodeCount": 24,
     "domainTitles": [
       "V4-绕过大陆(Whitelist)",
-      "🇺🇸 US-vl-cdn-oracle",
+      "🇺🇸 US-vl-cdn-warp",
       "直连",
       "拦截",
       "Google",
@@ -46,12 +46,12 @@
     "pinnedPressed": "true",
     "opacityValue": "100",
     "opacityLabel": "100%",
-    "footerNode": "🇺🇸 US-vl-cdn-oracle",
+    "footerNode": "🇺🇸 US-vl-cdn-warp",
     "footerRoute": "V4-绕过大陆(Whitelist)",
     "desktopBridge": true
   },
   "screenshot": "D:\\Administrator\\Documents\\deepseek-harness\\default-workspace\\v2rayn-topology\\docs\\preview-desktop.png",
-  "capturedAt": "2026-12-25T02:09:40.402Z",
+  "capturedAt": "2026-12-25T03:11:05.195Z",
   "interactions": {
     "before": {
       "pin": "true",

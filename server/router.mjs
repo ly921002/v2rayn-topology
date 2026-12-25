@@ -184,7 +184,8 @@ function compileRule(rule, index) {
   const compiled = {
     index,
     raw: rule,
-    remark: rule.remark || rule.label || '',
+    remark: rule.label || rule.remark || '',
+    sourceRemark: rule.remark || '',
     outboundTag: rule.outboundTag || '',
     domains,
     ips,
@@ -194,7 +195,7 @@ function compileRule(rule, index) {
     networks,
     ports: compilePorts(match.port),
     sourcePorts: compilePorts(match.sourcePort),
-    payload: rule.payload || describeRulePayload(rule)
+    payload: Object.prototype.hasOwnProperty.call(rule, 'payload') ? String(rule.payload ?? '') : describeRulePayload(rule)
   }
   compiled.hasDomain = compiled.domains.length > 0
   compiled.hasIp = compiled.ips.length > 0
@@ -274,7 +275,8 @@ export class RoutingEngine {
           outboundTag: outbound.tag,
           outbound,
           ruleLabel: rule.remark || `规则 #${rule.index + 1}`,
-          rulePayload: rule.payload
+          rulePayload: rule.payload,
+          ruleRemark: rule.sourceRemark || ''
         }
       }
     }
@@ -286,7 +288,8 @@ export class RoutingEngine {
       outboundTag: outbound.tag,
       outbound,
       ruleLabel: '默认路由',
-      rulePayload: '未命中任何规则，使用第一个出站'
+      rulePayload: '未命中任何规则，使用第一个出站',
+      ruleRemark: ''
     }
   }
 }

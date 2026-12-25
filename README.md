@@ -258,12 +258,14 @@ Clash Party 直接从 Mihomo 的 `/connections` API 获取每条连接的 `chain
   - 代理出站显示当前选中节点在 `ProfileItem.Remarks` 中的名称；
   - `freedom` 出站显示为「直连」；
   - `blackhole` 出站显示为「拦截」。
+  - 若某条分流规则的目标不是 `proxy`/`direct`/`block`，而是**具体配置别名**（v2rayN 7.25.x 会额外生成形如 `<profileId>-proxy-<别名>` 的出站），出口节点会去掉 `<profileId>-proxy-` 前缀，只显示具体配置别名，例如 `🇺🇸 US-vl-cdn-oracle`，不显示内部长标签。
 - **命中规则层**：按生成配置里 `routing.rules` 的顺序求值，支持：
   - `domain`：`full:`、`domain:`、`keyword:`、`regexp:`、`geosite:`；
   - `ip`：`geoip:`、单个 IP/CIDR、IPv4/IPv6；
   - `port`、`network`、`protocol`、`inboundTag`、`source`、`sourcePort`；
   - 多条件之间按 AND 语义，多值之间按 OR 语义；规则备注来自 `guiNDB.db` 的 `RoutingItem.RuleSet` 顺序映射。
   - `geosite.dat` / `geoip.dat` 采用轻量 protobuf 读取器按需解析类别；不依赖外部数据服务。
+  - 命中「配置别名」出站的规则显示 v2rayN 中的规则备注名，例如 `telegramIP`（网页版与其他规则一致显示为 `telegramIP: geoip:telegram`，桌面紧凑小窗显示规则名 `telegramIP`）。加载器会把 `<profileId>-proxy-<别名>` 正确映射回 `guiNDB.db` 的别名与规则备注，原始别名/备注保留在 API 的 `outbounds[].alias`、`rules[].alias` 与快照 `extra.ruleRemark` 中。
 - **访问域名层**：优先取 SOCKS5 请求中的域名、HTTP 代理主机名、TLS SNI 或 HTTP Host；对只有目标 IP 且无法嗅探域名的连接，以目标 IP 作为兜底显示。同一规则下指向同一域名的多条连接聚合为一个域名节点。来源 IP 与端口只保留在内部采集元数据中，不再出现在拓扑、图例或统计中。
 - **流量**：采集代理在 TCP 中继与 SOCKS5 UDP 中继上按实际转发的载荷字节累计，连接关闭即从拓扑移除；暂停按钮只冻结 UI 视图。
 - 规则/出口为**按当前活动配置的本地重放**，并非从 Xray 进程内部读取的决策快照。节点或路由方案切换后，既有连接也会按最新配置展示。
@@ -351,7 +353,7 @@ v2rayn-topology/
 ## 验证
 
 ```powershell
-# 26 个单元测试：树构建/折叠/统计/流量格式、路由引擎、代理解析与 TLS SNI 嗅探、UDP 报文、系统代理改写、桌面紧凑标签
+# 30 个单元测试：树构建/折叠/统计/流量格式、路由引擎、代理解析与 TLS SNI 嗅探、UDP 报文、系统代理改写、桌面紧凑标签、v2rayN 配置别名映射
 npm test
 
 # Electron 桌面小窗：置顶、透明度、无边框、紧凑拓扑、退出释放后端
@@ -383,7 +385,8 @@ $env:TOPOLOGY_UI_TEST_STOP='1'; npm run ui-check
 
 本次交付时在 v2rayN 7.25.6 / Xray 26.12.22 当前白名单配置上验证结果：
 
-- `npm test`：26/26 通过。
+- `npm test`：30/30 通过。
+- 自定义别名分流自检：当前 v2rayN 中 `telegramIP` 规则目标为配置别名 `🇺🇸 US-vl-cdn-oracle`，原始生成出站标签为 `5365177941836548777-proxy-🇺🇸 US-vl-cdn-oracle`；`npm run selftest` 校验出口节点显示 `🇺🇸 US-vl-cdn-oracle`（无 `<profileId>-proxy-` 前缀），命中规则显示 `telegramIP`，选路结果一致。
 - 桌面小窗冒烟测试（`npm run desktop:smoke`）：Electron 真实窗口 760×600、无边框透明、默认置顶；preload 桥接可用；紧凑拓扑渲染 24 个节点（10 个访问域名）；取消置顶后 `isAlwaysOnTop=false`，透明度调到 65% 后原生 `getOpacity()=0.65`，恢复后回到置顶与 100%；关闭窗口后内置后端端口释放（见 `docs/desktop-check.json` 与 `docs/preview-desktop.png`）。
 - Windows 便携版：`npm run desktop:dist` 成功生成 `dist/v2rayN-Topology-1.0.0-portable.exe`；直接启动便携版 exe 进行同一冒烟测试，无边框/透明/置顶/65% 透明度与 24 节点紧凑拓扑均通过。
 - `npm run selftest`：`www.google.com → Google(proxy)`、`www.baidu.com → 绕过中国域名(direct)`、`doubleclick.net → 广告与遥测(block)`、`110.242.68.66 → 绕过中国IP(direct)`、`1.1.1.1 → cloudflareIP(proxy)` 等均符合预期。

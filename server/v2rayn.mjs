@@ -5,6 +5,26 @@ import { spawnSync } from 'node:child_process'
 
 const CORE_VERSION_CACHE = new Map()
 const BUILTIN_PROTOCOLS = new Set(['freedom', 'blackhole', 'dns', 'loopback'])
+const BUILTIN_OUTBOUND_TAGS = new Set(['proxy', 'direct', 'block'])
+
+/**
+ * v2rayN 7.25.x turns a routing rule that targets a specific profile alias
+ * into an extra Xray outbound tag of the form
+ *   `${profileIndexId}-proxy-${profileRemarks}`
+ * while guiNDB.db keeps only the alias (profileRemarks) on the rule.
+ */
+function parseCustomOutboundTag(tag) {
+  const value = String(tag || '')
+  if (BUILTIN_OUTBOUND_TAGS.has(value)) return null
+  const match = /^(\d+)-proxy-(.+)$/s.exec(value)
+  if (!match) return null
+  return { profileId: match[1], alias: match[2], tag: value }
+}
+
+function canonicalOutboundTag(tag) {
+  const parsed = parseCustomOutboundTag(tag)
+  return parsed ? parsed.alias : String(tag || '')
+}
 
 function readJson(file) {
   const text = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')
@@ -228,7 +248,7 @@ function normalizedSignature(match, outboundTag) {
     .sort()
     .join(',')
   return [
-    String(outboundTag || '').toLowerCase(),
+    canonicalOutboundTag(outboundTag).toLowerCase(),
     String(match.port ?? ''),
     network,
     JSON.stringify(arrayOf(match.domain).map(String)),
@@ -241,7 +261,7 @@ function normalizedSignature(match, outboundTag) {
 
 function looseSignature(match, outboundTag) {
   return [
-    String(outboundTag || '').toLowerCase(),
+    canonicalOutboundTag(outboundTag).toLowerCase(),
     String(match.port ?? ''),
     String(match.network ?? '').toLowerCase(),
     JSON.stringify(arrayOf(match.domain).map(String)),
@@ -249,8 +269,12 @@ function looseSignature(match, outboundTag) {
   ].join('|')
 }
 
-function buildOutbounds(rawOutbounds, profile) {
-  let proxyTag = null
+function buildOutbounds(rawOutbounds, profile, rawRules = []) {
+  const firstRuleByTag = new Map()
+  rawRules.forEach((rule, index) => {
+    const tag = rule?.outboundTag
+    if (tag && !firstRuleByTag.has(tag)) firstRuleByTag.set(tag, index + 1)
+  })
   const outbounds = []
   for (let index = 0; index < rawOutbounds.length; index++) {
     const raw = rawOutbounds[index] || {}
@@ -261,22 +285,56 @@ function buildOutbounds(rawOutbounds, profile) {
     else if (protocol === 'blackhole') kind = 'block'
     else if (protocol === 'dns') kind = 'dns'
     else if (!BUILTIN_PROTOCOLS.has(protocol)) kind = 'proxy'
-    if (kind === 'proxy' && proxyTag === null) proxyTag = tag
-    let label = tag
-    if (kind === 'direct') label = '直连'
-    else if (kind === 'block') label = '拦截'
-    else if (kind === 'dns') label = 'DNS'
-    else if (kind === 'proxy') label = proxyTag === tag && profile?.Remarks ? profile.Remarks : tag
     const settings = raw.settings || {}
     const server = settings.vnext?.[0] || settings.servers?.[0] || null
+    const parsedAlias = kind === 'proxy' ? parseCustomOutboundTag(tag) : null
+    const ruleNumber = parsedAlias ? firstRuleByTag.get(tag) || null : null
     outbounds.push({
       tag,
-      label,
+      label: tag,
       kind,
       protocol,
-      address: server?.address || profile?.Address || null,
-      port: server?.port ?? profile?.Port ?? null
+      alias: parsedAlias?.alias || null,
+      customAlias: Boolean(parsedAlias),
+      ruleNumber,
+      ruleCode: ruleNumber ? `规则 #${ruleNumber}` : null,
+      address: server?.address || null,
+      port: server?.port ?? null
     })
+  }
+
+  // Prefer the regular "proxy" outbound as the main selected node; custom
+  // rule-target outbounds are additional, rule-specific exits.
+  let proxyTag = outbounds.find((item) => item.kind === 'proxy' && !item.customAlias && item.tag === 'proxy')?.tag || null
+  if (!proxyTag) proxyTag = outbounds.find((item) => item.kind === 'proxy' && !item.customAlias)?.tag || null
+  if (!proxyTag) proxyTag = outbounds.find((item) => item.kind === 'proxy')?.tag || null
+
+  for (const outbound of outbounds) {
+    if (outbound.kind === 'direct') {
+      outbound.label = '直连'
+      outbound.address = null
+      outbound.port = null
+    } else if (outbound.kind === 'block') {
+      outbound.label = '拦截'
+      outbound.address = null
+      outbound.port = null
+    } else if (outbound.kind === 'dns') {
+      outbound.label = 'DNS'
+      outbound.address = null
+      outbound.port = null
+    } else if (outbound.kind === 'proxy') {
+      if (outbound.customAlias) {
+        // Strip the generated `${profileId}-proxy-` prefix and show the
+        // concrete v2rayN profile alias (e.g. "🇺🇸 US-vl-cdn-oracle").
+        outbound.label = outbound.alias || outbound.tag
+      } else if (outbound.tag === proxyTag) {
+        outbound.label = profile?.Remarks ? String(profile.Remarks).trim() : outbound.tag
+        if (!outbound.address) outbound.address = profile?.Address || null
+        if (outbound.port === null) outbound.port = profile?.Port ?? null
+      } else {
+        outbound.label = outbound.tag
+      }
+    }
   }
   return { outbounds, proxyTag }
 }
@@ -302,7 +360,6 @@ export async function loadV2rayNContext(dir) {
   }
   const db = await readDatabase(files.dbPath, guiConfig.IndexId)
   const rawOutbounds = Array.isArray(config.outbounds) ? config.outbounds : []
-  const { outbounds, proxyTag } = buildOutbounds(rawOutbounds, db.profile)
   const inbounds = Array.isArray(config.inbounds) ? config.inbounds : []
   // The client-facing mixed/socks inbound is normally first. Prefer one that is
   // not an internal DNS/module inbound.
@@ -311,6 +368,7 @@ export async function loadV2rayNContext(dir) {
     inbounds[0] ||
     null
   const rawRules = Array.isArray(config.routing?.rules) ? config.routing.rules : []
+  const { outbounds, proxyTag } = buildOutbounds(rawOutbounds, db.profile, rawRules)
   const dbRules = []
   let dbRuleParseError = null
   if (db.route?.RuleSet) {
@@ -331,6 +389,8 @@ export async function loadV2rayNContext(dir) {
   const rules = rawRules.map((rawRule, index) => {
     const match = normalizeGeneratedMatch(rawRule)
     const outboundTag = rawRule.outboundTag || ''
+    const parsedCustomOutbound = parseCustomOutboundTag(outboundTag)
+    const customAlias = Boolean(parsedCustomOutbound)
     let dbIndex = dbRules.findIndex(
       (candidate) =>
         !usedDbRules.has(candidate) &&
@@ -359,6 +419,8 @@ export async function loadV2rayNContext(dir) {
       outboundTag,
       remark,
       dbRuleId,
+      customAlias,
+      alias: parsedCustomOutbound?.alias || null,
       match,
       raw: rawRule
     }
@@ -467,10 +529,21 @@ export function publicMeta(context, extra = {}) {
     rules: context.routing.rules.map((rule) => ({
       index: rule.index,
       outboundTag: rule.outboundTag,
-      remark: rule.remark || ''
+      remark: rule.remark || '',
+      label: rule.label || '',
+      alias: rule.alias || null,
+      customAlias: Boolean(rule.customAlias)
     })),
     dbAvailable: context.dbAvailable,
     warnings: context.warnings,
     ...extra
   }
+}
+
+export const __test__ = {
+  parseCustomOutboundTag,
+  canonicalOutboundTag,
+  normalizedSignature,
+  looseSignature,
+  buildOutbounds
 }

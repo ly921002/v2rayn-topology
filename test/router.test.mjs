@@ -23,6 +23,9 @@ const fakeGeo = {
     if (category === 'cn') {
       return parsed?.family === 4 && (parsed.value >> 24n) === 110n
     }
+    if (category === 'telegram') {
+      return parsed?.family === 4 && (parsed.value >> 24n) === 91n
+    }
     return false
   }
 }
@@ -149,4 +152,47 @@ test('destination domains and IPv4-mapped IPv6 literals are understood', () => {
   const engine = makeEngine()
   assert.equal(engine.classify({ destHost: 'www.google.com', destIP: '142.250.72.14', destPort: 443, network: 'tcp' }).index, 1)
   assert.equal(engine.classify({ destHost: '::ffff:10.0.0.5', destPort: 80, network: 'tcp' }).index, 2)
+})
+
+test('custom alias outbounds use the concrete alias and rules use the v2rayN rule remark', () => {
+  const customEngine = new RoutingEngine({
+    routing: {
+      rules: [
+        {
+          outboundTag: '5365177941836548777-proxy-🇺🇸 US-vl-cdn-oracle',
+          remark: 'telegramIP',
+          ip: ['geoip:telegram']
+        },
+        { outboundTag: 'proxy', remark: '漏网之鱼', network: 'tcp,udp' }
+      ]
+    },
+    outbounds: [
+      ...outbounds,
+      {
+        tag: '5365177941836548777-proxy-🇺🇸 US-vl-cdn-oracle',
+        label: '🇺🇸 US-vl-cdn-oracle',
+        kind: 'proxy',
+        protocol: 'vless',
+        alias: '🇺🇸 US-vl-cdn-oracle',
+        customAlias: true,
+        ruleNumber: 9,
+        ruleCode: '规则 #9'
+      }
+    ],
+    inboundTag: 'socks',
+    geo: fakeGeo
+  })
+  const custom = customEngine.classify({ destIP: '91.108.56.1', destPort: 443, network: 'tcp' })
+  assert.equal(custom.ruleLabel, 'telegramIP')
+  assert.equal(custom.rulePayload, 'geoip:telegram')
+  assert.equal(custom.ruleRemark, 'telegramIP')
+  assert.equal(custom.outbound.label, '🇺🇸 US-vl-cdn-oracle')
+  assert.equal(custom.outbound.label.includes('5365177941836548777-proxy-'), false)
+  assert.equal(custom.outbound.alias, '🇺🇸 US-vl-cdn-oracle')
+  assert.equal(custom.outbound.customAlias, true)
+
+  const normal = customEngine.classify({ destHost: 'example.org', destPort: 443, network: 'tcp' })
+  assert.equal(normal.ruleLabel, '漏网之鱼')
+  assert.equal(normal.rulePayload, 'tcp,udp')
+  assert.equal(normal.outbound.label, 'DE Test Node')
 })
